@@ -1,0 +1,75 @@
+version: "3.8"
+
+services:
+  # MongoDB Database
+  mongodb:
+    image: mongo:7.0
+    container_name: hearconet-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      - MONGO_INITDB_DATABASE=deaf-assist-app
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - hearconet-network
+
+  # Backend Service
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    container_name: hearconet-backend
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - MONGO_URI=mongodb://mongodb:27017/deaf-assist-app
+      - JWT_SECRET=supersecretkey123
+      - GEMINI_API_KEY=AIzaSyAx-uW-uFKBg92p-wid2DLO4wxQKCWUom4
+      - CLOUDINARY_API_SECRET=-1O7ICbA75UibPYaVMGCIZgSh1M
+      - CLOUDINARY_API_KEY=528868165584835
+      - CLOUDINARY_CLOUD_NAME=dy2fikjpx
+      - NODE_ENV=production
+    depends_on:
+      - mongodb
+    networks:
+      - hearconet-network
+    volumes:
+      - ./Backend:/app
+      - /app/node_modules
+
+  # Frontend Service
+  frontend:
+    build:
+      context: ./Hearconet
+      dockerfile: Dockerfile
+    container_name: hearconet-frontend
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+      - "19000:19000"
+      - "19001:19001"
+      - "19002:19002"
+    environment:
+      - EXPO_DEVTOOLS_LISTEN_ADDRESS=0.0.0.0
+      - REACT_NATIVE_PACKAGER_HOSTNAME=localhost
+    depends_on:
+      - backend
+    networks:
+      - hearconet-network
+    volumes:
+      - ./Hearconet:/app
+      - /app/node_modules
+    stdin_open: true
+    tty: true
+
+networks:
+  hearconet-network:
+    driver: bridge
+
+volumes:
+  mongodb_data:
+    driver: local
